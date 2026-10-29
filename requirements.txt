@@ -3,3 +3,4 @@ numpy
 matplotlib
 scipy
 pandas
+streamlit>=1.37
