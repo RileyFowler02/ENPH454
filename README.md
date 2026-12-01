@@ -7,6 +7,7 @@ ENPH454/
 ├── client/
 │   └── convert_tool.exe
 ├── data/
+├── recording_logs/
 ├── test logs/
 ├── src/
 │   ├── __init__.py
@@ -41,9 +42,9 @@ The program attempts to find the newest timestamped `.bin` link on:
 
 `http://rp-f05437.local/streaming_manager/upload/`
 
-It then downloads the `.bin`, `.bin.log`, and `.bin.log.lost` files,
-converts the binary file to CSV, validates the converted data, and opens
-the Streamlit dashboard.
+It downloads the `.bin` into `data/` and its `.bin.log` and `.bin.log.lost`
+companions into `recording_logs/`. The binary is converted to a CSV in `data/`,
+then validated before the Streamlit dashboard opens.
 
 ## Run a specific recording
 
@@ -64,21 +65,25 @@ python main.py --no-dashboard
 Run the analysis without starting Streamlit or creating plots:
 
 ```
-python run_trial.py Test3NormalLeak/data_file_2026-10-29_19-52-59.csv
+python run_trial.py
 ```
 
-The command prompts for sampling rate, sensor spacing, minimum analysis
+The terminal shows CSV recordings found in `data/` and top-level `Test*`
+folders, ordered newest first by file modification time, with filenames
+breaking ties. Press Enter to choose the newest recording, or enter its
+number. You can also pass a CSV path directly.
+The command then prompts for sampling rate, sensor spacing, minimum analysis
 frequency, and 60 Hz harmonic notch bandwidth. Press Enter to use the dashboard
-defaults (20 kHz, 4 m, 75 Hz, and 0 Hz). For repeatable or automated runs,
-provide the settings as options:
+defaults (20 kHz, 4 m, 75 Hz, and 0 Hz). For repeatable runs:
 
 ```
 python run_trial.py Test3NormalLeak/data_file_2026-10-29_19-52-59.csv --sampling-rate 20000 --sensor-spacing 2 --frequency-threshold 75 --harmonic-bandwidth 0
 ```
 
 The trial prints the result and settings to the terminal; it does not create
-plots or modify the recording. The analysis retains its fixed 1,400 Hz lower
-frequency bound even when a lower minimum is entered.
+plots or modify the recording. It also appends a date-labeled report to
+`trial_results.txt`. The analysis retains its fixed 1,400 Hz lower frequency
+bound even when a lower minimum is entered.
 
 ## Preview the dashboard without recordings
 

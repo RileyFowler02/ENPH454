@@ -69,10 +69,15 @@ def find_latest_recording(listing_url: str) -> str:
     return candidates[-1][0]
 
 
-def download_recording(bin_url: str, data_dir: Path) -> list[Path]:
-    """Download the .bin, .bin.log, and .bin.log.lost files."""
-    # Create the destination folder if this is the first download.
+def download_recording(
+    bin_url: str,
+    data_dir: Path,
+    recording_log_dir: Path,
+) -> list[Path]:
+    """Download a binary recording and save its companion logs separately."""
+    # Create both destination folders if this is the first download.
     data_dir.mkdir(parents=True, exist_ok=True)
+    recording_log_dir.mkdir(parents=True, exist_ok=True)
 
     # Extract the file name from the URL and decode URL-escaped characters.
     filename = unquote(Path(urlparse(bin_url).path).name)
@@ -82,11 +87,11 @@ def download_recording(bin_url: str, data_dir: Path) -> list[Path]:
 
     # Download the binary plus the two logs generated alongside it.
     urls = [bin_url, bin_url + ".log", bin_url + ".log.lost"]
-    # Give each downloaded URL its expected local destination.
+    # Keep the binary with converted CSVs and put companion logs together.
     paths = [
         data_dir / filename,
-        data_dir / (filename + ".log"),
-        data_dir / (filename + ".log.lost"),
+        recording_log_dir / (filename + ".log"),
+        recording_log_dir / (filename + ".log.lost"),
     ]
 
     # Reuse one HTTP session for all three related requests.

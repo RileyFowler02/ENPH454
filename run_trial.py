@@ -22,6 +22,56 @@ DEFAULT_SAMPLING_RATE_HZ = 20_000.0
 RESULTS_LOG_PATH = Path(__file__).resolve().parent / "trial_results.txt"
 
 
+def find_csv_recordings(root: Path) -> list[Path]:
+    """Find CSV recordings in data and top-level Test* folders, newest first."""
+    search_directories = [root / "data"]
+    search_directories.extend(
+        path
+        for path in root.iterdir()
+        if path.is_dir() and path.name.startswith("Test")
+    )
+
+    recordings = {
+        path.resolve()
+        for directory in search_directories
+        if directory.is_dir()
+        for path in directory.iterdir()
+        if path.is_file() and path.suffix.lower() == ".csv"
+    }
+
+    return sorted(
+        recordings,
+        key=lambda path: (path.stat().st_mtime, path.name),
+        reverse=True,
+    )
+
+
+def select_csv_recording(root: Path) -> Path:
+    recordings = find_csv_recordings(root)
+    if not recordings:
+        entered = input("No CSV recordings found. Enter a CSV path: ").strip()
+        if not entered:
+            raise ValueError("A path to a converted CSV is required.")
+        return Path(entered).expanduser()
+
+    print("Available CSV recordings (most recent first):")
+    for index, recording in enumerate(recordings, start=1):
+        try:
+            display_path = recording.relative_to(root)
+        except ValueError:
+            display_path = recording
+        print(f"  {index}. {display_path}")
+
+    selection = input("Select a CSV [1]: ").strip()
+    try:
+        selected_index = 1 if not selection else int(selection)
+    except ValueError as error:
+        raise ValueError("Enter a CSV number from the list.") from error
+    if not 1 <= selected_index <= len(recordings):
+        raise ValueError(f"Choose a number between 1 and {len(recordings)}.")
+    return recordings[selected_index - 1]
+
+
 def _read_float(
     label: str,
     value: float | None,
@@ -46,7 +96,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "recording",
         nargs="?",
-        help="Path to a converted Red Pitaya CSV. If omitted, you will be prompted.",
+        help="Path to a converted CSV. If omitted, select from recent recordings.",
     )
     parser.add_argument(
         "--sampling-rate",
@@ -76,10 +126,11 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     try:
-        recording_text = args.recording or input("Path to converted CSV: ").strip()
-        if not recording_text:
-            raise ValueError("A path to a converted CSV is required.")
-        recording_path = Path(recording_text).expanduser()
+        recording_path = (
+            Path(args.recording).expanduser()
+            if args.recording
+            else select_csv_recording(Path(__file__).resolve().parent)
+        )
 
         print("==========================================================")
         print("INPUTS")

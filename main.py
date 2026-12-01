@@ -19,6 +19,7 @@ from src.validation import validate_recording
 # Locate the project root and its two important subfolders.
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
+RECORDING_LOG_DIR = ROOT / "recording_logs"
 CLIENT_DIR = ROOT / "client"
 
 # Default network location of the Red Pitaya upload listing.
@@ -70,8 +71,8 @@ def main():
     print(f"Selected recording: {bin_url}")
 
     print("\n=== 2. Download recording files ===")
-    # Download the binary and both companion logs into the data folder.
-    downloaded = download_recording(bin_url, DATA_DIR)
+    # Keep the binary in data and its companion logs in their own folder.
+    downloaded = download_recording(bin_url, DATA_DIR, RECORDING_LOG_DIR)
     # The first returned path is the binary recording itself.
     bin_path = downloaded[0]
 
@@ -89,6 +90,7 @@ def main():
         bin_path=bin_path,
         csv_path=csv_path,
         sampling_rate_hz=args.sampling_rate,
+        recording_log_dir=RECORDING_LOG_DIR,
     )
 
     # Print a concise summary of the loaded recording.

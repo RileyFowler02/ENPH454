@@ -1,5 +1,6 @@
 .venv
 data/
+recording_logs/
 test logs/
 archive/
 __pycache__/
@@ -10,6 +11,7 @@ tests/
 !tests/
 tests/*
 !tests/test_leak_detection.py
+!tests/test_recording_paths.py
 tests/test_test_logging.py
 /Test2NoLeak
 /Test3NormalLeak

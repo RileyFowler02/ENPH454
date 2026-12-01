@@ -1,0 +1,57 @@
+Date: 2026-12-01
+
+PARAMETERS
+Recording: Test3NormalLeak/data_file_2026-10-29_19-52-59.csv
+Samples per channel: 65,536
+Duration: 3.2767 s
+Sampling rate: 20000 Hz
+Wave speed: 412 m/s (fixed)
+Coherence threshold: 0.08 (fixed)
+Welch segment length: 2,048 samples (2,048 maximum), overlap: 50%
+Sensor spacing: 2 m
+Minimum analysis frequency: 75 Hz
+Harmonic notch bandwidth: 0 Hz
+
+RESULTS
+Peak time delay: -2.010 ms
+Estimated leak distance from channel 1: 1.414 m
+Estimated leak distance from channel 2: 0.586 m
+
+Date: 2026-12-01
+
+PARAMETERS
+Recording: Test3NormalLeak/data_file_2026-10-29_19-52-59.csv
+Samples per channel: 65,536
+Duration: 3.2767 s
+Sampling rate: 20000 Hz
+Wave speed: 412 m/s (fixed)
+Coherence threshold: 0.08 (fixed)
+Welch segment length: 2,048 samples (2,048 maximum), overlap: 50%
+Sensor spacing: 10 m
+Minimum analysis frequency: 75 Hz
+Harmonic notch bandwidth: 0 Hz
+
+RESULTS
+Peak time delay: -2.010 ms
+Estimated leak distance from channel 1: 5.414 m
+Estimated leak distance from channel 2: 4.586 m
+
+Date: 2026-12-01
+
+PARAMETERS
+Recording: /Users/rileyfowler/dev/ENPH454-pipes/Test3NormalLeak/data_file_2026-10-29_20-05-11.csv
+Samples per channel: 65,536
+Duration: 3.2767 s
+Sampling rate: 20000 Hz
+Wave speed: 412 m/s (fixed)
+Coherence threshold: 0.08 (fixed)
+Welch segment length: 2,048 samples (2,048 maximum), overlap: 50%
+Sensor spacing: 2 m
+Minimum analysis frequency: 75 Hz
+Harmonic notch bandwidth: 0 Hz
+
+RESULTS
+Peak time delay: -2.060 ms
+Estimated leak distance from channel 1: 1.424 m
+Estimated leak distance from channel 2: 0.576 m
+

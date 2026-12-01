@@ -10,6 +10,7 @@ def validate_recording(
     bin_path: Path,
     csv_path: Path,
     sampling_rate_hz: float,
+    recording_log_dir: Path,
 ) -> dict:
     """
     Validate that expected files exist, CSV is non-empty, and log files
@@ -17,9 +18,9 @@ def validate_recording(
 
     Returns a dictionary containing warnings and summary information.
     """
-    # The two log files use the binary file name with fixed suffixes.
-    log_path = Path(str(bin_path) + ".log")
-    lost_path = Path(str(bin_path) + ".log.lost")
+    # Companion logs are stored separately from binary and CSV recordings.
+    log_path = recording_log_dir / f"{bin_path.name}.log"
+    lost_path = recording_log_dir / f"{bin_path.name}.log.lost"
 
     # All four files are required for a complete validation report.
     required = [bin_path, log_path, lost_path, csv_path]
