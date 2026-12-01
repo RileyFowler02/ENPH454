@@ -2,6 +2,7 @@
 
 import argparse
 import math
+from datetime import date
 from pathlib import Path
 
 from src.leak_detection import (
@@ -18,6 +19,7 @@ from src.loader import load_redpitaya_csv
 
 
 DEFAULT_SAMPLING_RATE_HZ = 20_000.0
+RESULTS_LOG_PATH = Path(__file__).resolve().parent / "trial_results.txt"
 
 
 def _read_float(
@@ -128,34 +130,45 @@ def main(argv: list[str] | None = None) -> None:
 
     duration_s = (len(data) - 1) / sampling_rate_hz
 
-    print("\n==========================================================")
-    print("PARAMETERS")
-    print("==========================================================")
-    print(f"Recording: {recording_path}")
-    print(f"Samples per channel: {len(data):,}")
-    print(f"Duration: {duration_s:.4f} s")
-    print(f"Sampling rate: {sampling_rate_hz:g} Hz")
-    print(f"Wave speed: {DEFAULT_WAVE_SPEED_M_PER_S:g} m/s (fixed)")
-    print(f"Coherence threshold: {DEFAULT_COHERENCE_THRESHOLD:g} (fixed)")
-    print(
-        f"Welch segment length: {result.segment_length:,} samples "
-        f"({WELCH_SEGMENT_LENGTH:,} maximum), overlap: {WELCH_OVERLAP:.0%}"
+    report = "\n".join(
+        [
+            f"Date: {date.today().isoformat()}",
+            "",
+            "PARAMETERS",
+            f"Recording: {recording_path}",
+            f"Samples per channel: {len(data):,}",
+            f"Duration: {duration_s:.4f} s",
+            f"Sampling rate: {sampling_rate_hz:g} Hz",
+            f"Wave speed: {DEFAULT_WAVE_SPEED_M_PER_S:g} m/s (fixed)",
+            f"Coherence threshold: {DEFAULT_COHERENCE_THRESHOLD:g} (fixed)",
+            (
+                f"Welch segment length: {result.segment_length:,} samples "
+                f"({WELCH_SEGMENT_LENGTH:,} maximum), "
+                f"overlap: {WELCH_OVERLAP:.0%}"
+            ),
+            f"Sensor spacing: {sensor_spacing_m:g} m",
+            f"Minimum analysis frequency: {frequency_threshold_hz:g} Hz",
+            f"Harmonic notch bandwidth: {harmonic_bandwidth_hz:g} Hz",
+            "",
+            "RESULTS",
+            f"Peak time delay: {result.peak_lag_s * 1000:.3f} ms",
+            (
+                "Estimated leak distance from channel 1: "
+                f"{result.leak_distance_m:.3f} m"
+            ),
+            (
+                "Estimated leak distance from channel 2: "
+                f"{sensor_spacing_m - result.leak_distance_m:.3f} m"
+            ),
+        ]
     )
-    print(f"Sensor spacing: {sensor_spacing_m:g} m")
-    print(f"Minimum analysis frequency: {frequency_threshold_hz:g} Hz")
-    print(f"Harmonic notch bandwidth: {harmonic_bandwidth_hz:g} Hz")
+    print(f"\n{report}")
 
-    print("\n==========================================================")
-    print("RESULTS")
-    print("==========================================================")
-
-
-    print(f"Peak time delay: {result.peak_lag_s * 1000:.3f} ms")
-    print(f"Estimated leak distance from channel 1: {result.leak_distance_m:.3f} m")
-    print(
-        "Estimated leak distance from channel 2: "
-        f"{sensor_spacing_m - result.leak_distance_m:.3f} m"
-    )
+    try:
+        with RESULTS_LOG_PATH.open("a", encoding="utf-8") as log_file:
+            log_file.write(f"{report}\n\n")
+    except OSError as error:
+        parser.error(f"Could not append results to {RESULTS_LOG_PATH}: {error}")
 
 
 if __name__ == "__main__":
