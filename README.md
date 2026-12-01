@@ -59,6 +59,27 @@ python main.py --url "http://rp-f05437.local/streaming_manager/upload/data_file_
 python main.py --no-dashboard
 ```
 
+## Run a leak-location trial from the terminal
+
+Run the analysis without starting Streamlit or creating plots:
+
+```
+python run_trial.py Test3NormalLeak/data_file_2026-10-29_19-52-59.csv
+```
+
+The command prompts for sampling rate, sensor spacing, minimum analysis
+frequency, and 60 Hz harmonic notch bandwidth. Press Enter to use the dashboard
+defaults (20 kHz, 4 m, 75 Hz, and 0 Hz). For repeatable or automated runs,
+provide the settings as options:
+
+```
+python run_trial.py Test3NormalLeak/data_file_2026-10-29_19-52-59.csv --sampling-rate 20000 --sensor-spacing 2 --frequency-threshold 75 --harmonic-bandwidth 0
+```
+
+The trial prints the result and settings to the terminal; it does not create
+plots or modify the recording. The analysis retains its fixed 1,400 Hz lower
+frequency bound even when a lower minimum is entered.
+
 ## Preview the dashboard without recordings
 
 Run the dashboard directly with `streamlit run src/dashboard.py`. Choose
@@ -78,15 +99,16 @@ with `--sampling-rate` if the acquisition setting changes.
 
 ## Leak-location analysis
 
-The dashboard uses `channel_1` and `channel_2` from the converted Red Pitaya
-CSV directly. The **Raw signal** tab shows the unprocessed recording. The
-**Leak analysis** tab optionally runs the coherence-filtered cross-correlation
+The dashboard and terminal trial use `channel_1` and `channel_2` from the
+converted Red Pitaya CSV directly. The **Raw signal** tab shows the
+unprocessed recording. The **Leak analysis** tab optionally runs the
+coherence-filtered cross-correlation
 algorithm and displays the estimated leak distance, cross-spectrum, coherence,
-and filtered correlation. Wave speed is fixed at 1,780 m/s.
+and filtered correlation. Wave speed is fixed at 412 m/s.
 Welch analysis uses a fixed 2,048-sample segment and 50% overlap (or the full
 recording length for shorter inputs). Sensor spacing, minimum analysis
-frequency, coherence threshold, and harmonic notch bandwidth can be adjusted
-before running the analysis.
+frequency, and harmonic notch bandwidth can be adjusted before running the
+analysis. The coherence threshold is fixed at 0.08.
 The dashboard also provides an optional 60 Hz harmonic notch filter. Its total
 bandwidth can be set from 0.00 to 15.00 Hz in 0.01 Hz increments; the filter
 is applied to in-memory copies only, so the CSV and raw-signal display remain

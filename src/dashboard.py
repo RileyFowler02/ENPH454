@@ -22,6 +22,9 @@ import streamlit as st
 # Import the analysis result type and processing function.
 from src.leak_detection import (
     DEFAULT_COHERENCE_THRESHOLD,
+    DEFAULT_FREQUENCY_THRESHOLD_HZ,
+    DEFAULT_HARMONIC_BANDWIDTH_HZ,
+    DEFAULT_SENSOR_SPACING_M,
     DEFAULT_WAVE_SPEED_M_PER_S,
     WELCH_OVERLAP,
     WELCH_SEGMENT_LENGTH,
@@ -342,7 +345,7 @@ with processed_tab:
         "Sensor spacing (m)",
         min_value=0.001,
         max_value=10.0,
-        value=4.0,
+        value=DEFAULT_SENSOR_SPACING_M,
         step=0.025,
     )
     max_frequency_threshold_hz = min(500.0, float(sampling_rate) / 2)
@@ -350,7 +353,7 @@ with processed_tab:
         "Minimum analysis frequency (Hz)",
         min_value=0.0,
         max_value=max_frequency_threshold_hz,
-        value=min(75.0, max_frequency_threshold_hz),
+        value=min(DEFAULT_FREQUENCY_THRESHOLD_HZ, max_frequency_threshold_hz),
         step=min(1.0, max_frequency_threshold_hz),
         help=(
             "Frequency bins below this value are excluded before the "
@@ -361,7 +364,7 @@ with processed_tab:
         "60 Hz harmonic notch bandwidth (Hz)",
         min_value=0.0,
         max_value=15.0,
-        value=0.0,
+        value=DEFAULT_HARMONIC_BANDWIDTH_HZ,
         step=0.01,
         format="%.2f",
         help=(

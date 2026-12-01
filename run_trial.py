@@ -1,0 +1,162 @@
+"""Run leak-location analysis from the terminal without opening the dashboard."""
+
+import argparse
+import math
+from pathlib import Path
+
+from src.leak_detection import (
+    DEFAULT_COHERENCE_THRESHOLD,
+    DEFAULT_FREQUENCY_THRESHOLD_HZ,
+    DEFAULT_HARMONIC_BANDWIDTH_HZ,
+    DEFAULT_SENSOR_SPACING_M,
+    DEFAULT_WAVE_SPEED_M_PER_S,
+    WELCH_OVERLAP,
+    WELCH_SEGMENT_LENGTH,
+    analyze_leak,
+)
+from src.loader import load_redpitaya_csv
+
+
+DEFAULT_SAMPLING_RATE_HZ = 20_000.0
+
+
+def _read_float(
+    label: str,
+    value: float | None,
+    default: float,
+    minimum: float,
+    maximum: float,
+) -> float:
+    """Prompt for a parameter if needed and validate it against dashboard limits."""
+    if value is None:
+        entered = input(f"{label} [{default:g}]: ").strip()
+        value = default if not entered else float(entered)
+
+    if not math.isfinite(value) or not minimum <= value <= maximum:
+        raise ValueError(f"{label} must be between {minimum:g} and {maximum:g}.")
+    return value
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Run leak-location analysis on a converted Red Pitaya CSV without plots."
+    )
+    parser.add_argument(
+        "recording",
+        nargs="?",
+        help="Path to a converted Red Pitaya CSV. If omitted, you will be prompted.",
+    )
+    parser.add_argument(
+        "--sampling-rate",
+        type=float,
+        help="Sampling rate in Hz (default: prompt, then 20000).",
+    )
+    parser.add_argument(
+        "--sensor-spacing",
+        type=float,
+        help="Distance between sensors in metres (default: prompt, then 4).",
+    )
+    parser.add_argument(
+        "--frequency-threshold",
+        type=float,
+        help="Minimum analysis frequency in Hz (default: prompt, then 75).",
+    )
+    parser.add_argument(
+        "--harmonic-bandwidth",
+        type=float,
+        help="60 Hz harmonic notch bandwidth in Hz (default: prompt, then 0).",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    try:
+        recording_text = args.recording or input("Path to converted CSV: ").strip()
+        if not recording_text:
+            raise ValueError("A path to a converted CSV is required.")
+        recording_path = Path(recording_text).expanduser()
+
+        print("==========================================================")
+        print("INPUTS")
+        print("==========================================================")
+
+
+        sampling_rate_hz = _read_float(
+            "Sampling rate (Hz)",
+            args.sampling_rate,
+            DEFAULT_SAMPLING_RATE_HZ,
+            1.0,
+            10_000_000.0,
+        )
+        sensor_spacing_m = _read_float(
+            "Sensor spacing (m)",
+            args.sensor_spacing,
+            DEFAULT_SENSOR_SPACING_M,
+            0.001,
+            10.0,
+        )
+        frequency_threshold_hz = _read_float(
+            "Minimum analysis frequency (Hz)",
+            args.frequency_threshold,
+            min(DEFAULT_FREQUENCY_THRESHOLD_HZ, sampling_rate_hz / 2),
+            0.0,
+            min(500.0, sampling_rate_hz / 2),
+        )
+        harmonic_bandwidth_hz = _read_float(
+            "60 Hz harmonic notch bandwidth (Hz)",
+            args.harmonic_bandwidth,
+            DEFAULT_HARMONIC_BANDWIDTH_HZ,
+            0.0,
+            15.0,
+        )
+
+        data = load_redpitaya_csv(recording_path)
+
+        result = analyze_leak(
+            channel_1=data["channel_1"].to_numpy(),
+            channel_2=data["channel_2"].to_numpy(),
+            sampling_rate_hz=sampling_rate_hz,
+            sensor_spacing_m=sensor_spacing_m,
+            harmonic_bandwidth_hz=harmonic_bandwidth_hz,
+            frequency_threshold_hz=frequency_threshold_hz,
+        )
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+
+    duration_s = (len(data) - 1) / sampling_rate_hz
+
+    print("\n==========================================================")
+    print("PARAMETERS")
+    print("==========================================================")
+    print(f"Recording: {recording_path}")
+    print(f"Samples per channel: {len(data):,}")
+    print(f"Duration: {duration_s:.4f} s")
+    print(f"Sampling rate: {sampling_rate_hz:g} Hz")
+    print(f"Wave speed: {DEFAULT_WAVE_SPEED_M_PER_S:g} m/s (fixed)")
+    print(f"Coherence threshold: {DEFAULT_COHERENCE_THRESHOLD:g} (fixed)")
+    print(
+        f"Welch segment length: {result.segment_length:,} samples "
+        f"({WELCH_SEGMENT_LENGTH:,} maximum), overlap: {WELCH_OVERLAP:.0%}"
+    )
+    print(f"Sensor spacing: {sensor_spacing_m:g} m")
+    print(f"Minimum analysis frequency: {frequency_threshold_hz:g} Hz")
+    print(f"Harmonic notch bandwidth: {harmonic_bandwidth_hz:g} Hz")
+
+    print("\n==========================================================")
+    print("RESULTS")
+    print("==========================================================")
+
+
+    print(f"Peak time delay: {result.peak_lag_s * 1000:.3f} ms")
+    print(f"Estimated leak distance from channel 1: {result.leak_distance_m:.3f} m")
+    print(
+        "Estimated leak distance from channel 2: "
+        f"{sensor_spacing_m - result.leak_distance_m:.3f} m"
+    )
+
+
+if __name__ == "__main__":
+    main()

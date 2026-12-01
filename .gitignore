@@ -7,6 +7,9 @@ __pycache__/
 Data\ Processing\ Algorithm.py
 ToDo.md
 tests/
+!tests/
+tests/*
+!tests/test_leak_detection.py
 tests/test_test_logging.py
 /Test2NoLeak
 /Test3NormalLeak

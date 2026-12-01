@@ -11,6 +11,9 @@ from scipy.signal import coherence, csd, hilbert
 
 DEFAULT_WAVE_SPEED_M_PER_S = 412.0
 DEFAULT_COHERENCE_THRESHOLD = 0.08
+DEFAULT_SENSOR_SPACING_M = 4.0
+DEFAULT_FREQUENCY_THRESHOLD_HZ = 75.0
+DEFAULT_HARMONIC_BANDWIDTH_HZ = 0.0
 MIN_ANALYSIS_FREQUENCY_HZ = 1400.0
 MAX_ANALYSIS_FREQUENCY_HZ = 3400.0
 TAU_OFFSET_S = -0.00101
@@ -85,9 +88,9 @@ def analyze_leak(
     channel_2: np.ndarray,
     sampling_rate_hz: float,
     wave_speed_m_per_s: float = DEFAULT_WAVE_SPEED_M_PER_S,
-    sensor_spacing_m: float = 4.0,
+    sensor_spacing_m: float = DEFAULT_SENSOR_SPACING_M,
     coherence_threshold: float = DEFAULT_COHERENCE_THRESHOLD,
-    harmonic_bandwidth_hz: float = 0.0,
+    harmonic_bandwidth_hz: float = DEFAULT_HARMONIC_BANDWIDTH_HZ,
     frequency_threshold_hz: float = MIN_ANALYSIS_FREQUENCY_HZ,
 ) -> LeakAnalysis:
     """Estimate leak location using coherence-filtered cross-correlation."""
@@ -107,6 +110,11 @@ def analyze_leak(
     if not np.isfinite(frequency_threshold_hz) or frequency_threshold_hz < 0:
         raise ValueError(
             "Minimum analysis frequency must be finite and non-negative."
+        )
+    if frequency_threshold_hz > MAX_ANALYSIS_FREQUENCY_HZ:
+        raise ValueError(
+            f"Minimum analysis frequency cannot exceed "
+            f"{MAX_ANALYSIS_FREQUENCY_HZ:g} Hz."
         )
 
     # Convert inputs to floating-point one-dimensional arrays for SciPy.
