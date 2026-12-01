@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 from src.transfer import download_recording
 from src.validation import validate_recording
-from run_trial import find_csv_recordings, select_csv_recording
+from run_trial import select_csv_recording
+from src.recordings import find_csv_recordings
 
 
 class _DownloadResponse:

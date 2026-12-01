@@ -13,10 +13,17 @@ ENPH454/
 │   ├── __init__.py
 │   ├── transfer.py
 │   ├── converter.py
+│   ├── web_app.py
+│   ├── recordings.py
 │   ├── loader.py
 │   ├── leak_detection.py
 │   ├── validation.py
 │   └── dashboard.py
+├── templates/
+│   └── index.html
+├── static/
+│   ├── app.js
+│   └── styles.css
 ├── main.py
 └── requirements.txt
 ```
@@ -32,32 +39,52 @@ pip install -r requirements.txt
 
 Make sure `client\convert_tool.exe` exists.
 
-## Run the complete workflow
+## Run the local demonstration app
 
 ```
 python main.py
 ```
 
-The program attempts to find the newest timestamped `.bin` link on:
+The app opens in your browser and runs only on the local computer. Select an
+existing CSV recording or, after manually starting acquisition on the Red
+Pitaya page, choose **Import latest from Red Pitaya**. The app downloads the
+latest `.bin` and its companion logs, converts the recording to CSV, and
+refreshes the recording list without reloading the page.
 
-`http://rp-f05437.local/streaming_manager/upload/`
+Set the sampling rate, sensor spacing, minimum analysis frequency, and 60 Hz
+notch width, then choose **Analyze recording**. Wave speed (412 m/s), coherence
+threshold (0.08), and the 2,048-sample Welch window with 50% overlap remain
+fixed and visible. The 1,400 Hz minimum analysis floor is disclosed in the UI.
+An optional expected location is stored as a reference and is not treated as
+ground truth.
 
-It downloads the `.bin` into `data/` and its `.bin.log` and `.bin.log.lost`
-companions into `recording_logs/`. The binary is converted to a CSV in `data/`,
-then validated before the Streamlit dashboard opens.
+Successful analyses are saved in the existing `test logs/` session history.
+Use **Export CSV** to download the history, or select multiple runs to compare
+their estimated locations and any entered references. The dashboard can still
+be run separately with Streamlit.
 
-## Run a specific recording
+The Red Pitaya computer must be reachable from the demo computer, and
+`client\convert_tool.exe` must be present. The browser does not run the
+converter; the local Python backend does. The bundled Plotly JavaScript is
+served locally, so the charts do not require a CDN connection.
 
-If automatic listing-page discovery does not work, provide a direct link:
+To select a different local address or port:
 
 ```
-python main.py --url "http://rp-f05437.local/streaming_manager/upload/data_file_2026-10-29_20-43-01.bin"
+python main.py --host 127.0.0.1 --port 8000
 ```
 
-## Run without opening the dashboard
+The previous one-shot download/conversion workflow remains available:
 
 ```
-python main.py --no-dashboard
+python main.py --legacy-workflow
+```
+
+For a direct recording URL, or to run that workflow without Streamlit:
+
+```
+python main.py --legacy-workflow --url "http://rp-f05437.local/streaming_manager/upload/data_file_2026-10-29_20-43-01.bin"
+python main.py --legacy-workflow --no-dashboard
 ```
 
 ## Run a leak-location trial from the terminal

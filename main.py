@@ -1,39 +1,51 @@
-"""Run the complete Red Pitaya download, conversion, validation, and viewing workflow."""
+"""Launch the local demo app, or run the retained one-shot workflow."""
 
-# Path makes project-relative locations independent of the current directory.
+from threading import Timer
+import webbrowser
 from pathlib import Path
-# argparse defines the command-line interface.
 import argparse
-# subprocess starts the optional Streamlit dashboard.
 import subprocess
-# sys supplies the current Python executable.
 import sys
 
-# Import each stage of the recording workflow.
 from src.transfer import find_latest_recording, download_recording
 from src.converter import convert_bin_to_csv
 from src.loader import load_redpitaya_csv, add_time_axis
 from src.validation import validate_recording
 
 
-# Locate the project root and its two important subfolders.
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 RECORDING_LOG_DIR = ROOT / "recording_logs"
 CLIENT_DIR = ROOT / "client"
-
-# Default network location of the Red Pitaya upload listing.
 LISTING_URL = "http://rp-f05437.local/streaming_manager/upload/"
-# Default number of samples collected per second.
 DEFAULT_SAMPLING_RATE_HZ = 20_000
 
 
-def parse_arguments():
-    # Create a parser that explains the command-line options to users.
+def parse_arguments(argv=None):
     parser = argparse.ArgumentParser(
-        description="Download, convert, validate, and view Red Pitaya recordings."
+        description="Run the local leak-analysis web app."
     )
-    # Allow a user to bypass listing-page discovery with a direct file URL.
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Web server address (default: 127.0.0.1, local computer only).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="Web server port (default: 8000).",
+    )
+    parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="Start the web app without opening a browser window.",
+    )
+    parser.add_argument(
+        "--legacy-workflow",
+        action="store_true",
+        help="Run the previous one-shot download/conversion workflow instead.",
+    )
     parser.add_argument(
         "--url",
         help="Direct URL to a specific .bin file. If omitted, the listing page is searched.",
@@ -49,43 +61,34 @@ def parse_arguments():
     parser.add_argument(
         "--no-dashboard",
         action="store_true",
-        help="Process the recording without opening the Streamlit dashboard.",
+        help="With --legacy-workflow, process without opening Streamlit.",
     )
-    # Parse the actual arguments supplied by the user.
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
-def main():
-    # Read and validate command-line options.
-    args = parse_arguments()
+def run_legacy_workflow(args):
+    """Keep the original download, conversion, validation, and dashboard flow."""
 
     print("\n=== 1. Locate recording ===")
-    # Use the requested direct URL when provided.
     if args.url:
         bin_url = args.url
     else:
-        # Otherwise ask the Red Pitaya listing page for its newest recording.
         print(f"Checking Red Pitaya listing: {LISTING_URL}")
         bin_url = find_latest_recording(LISTING_URL)
 
     print(f"Selected recording: {bin_url}")
 
     print("\n=== 2. Download recording files ===")
-    # Keep the binary in data and its companion logs in their own folder.
     downloaded = download_recording(bin_url, DATA_DIR, RECORDING_LOG_DIR)
-    # The first returned path is the binary recording itself.
     bin_path = downloaded[0]
 
     print("\n=== 3. Convert BIN to CSV ===")
-    # Use Red Pitaya's executable to produce the tabular CSV file.
     csv_path = convert_bin_to_csv(bin_path, CLIENT_DIR)
 
     print("\n=== 4. Load and validate data ===")
-    # Load the converted samples and add human-readable time values.
     data = load_redpitaya_csv(csv_path)
     data = add_time_axis(data, args.sampling_rate)
 
-    # Check that all expected files exist and inspect acquisition loss logs.
     report = validate_recording(
         bin_path=bin_path,
         csv_path=csv_path,
@@ -93,7 +96,6 @@ def main():
         recording_log_dir=RECORDING_LOG_DIR,
     )
 
-    # Print a concise summary of the loaded recording.
     print(f"Samples per channel: {len(data):,}")
     print(f"Duration: {data['time_s'].iloc[-1]:.4f} seconds")
     print(
@@ -105,11 +107,9 @@ def main():
         f"to {data['channel_2'].max():.6f} V"
     )
 
-    # Only print the segment-loss total when the log could be parsed.
     if report["segment_lost_samples"] is not None:
         print(f"Segment-log lost samples: {report['segment_lost_samples']:,}")
 
-    # Show each warning separately so users can investigate data quality.
     if report["warnings"]:
         print("\nValidation warnings:")
         for warning in report["warnings"]:
@@ -118,15 +118,12 @@ def main():
         print("Validation checks completed without reported loss warnings.")
 
     print("\n=== 5. Open dashboard ===")
-    # Exit after processing when dashboard launch was explicitly disabled.
     if args.no_dashboard:
         print("Dashboard skipped (--no-dashboard).")
         return
 
-    # Streamlit runs the dashboard script as an application.
     dashboard_path = ROOT / "src" / "dashboard.py"
     command = [
-        # Reuse this same Python environment to find Streamlit.
         sys.executable,
         "-m",
         "streamlit",
@@ -134,12 +131,34 @@ def main():
         str(dashboard_path),
     ]
 
-    # Hand control to Streamlit; its terminal process can be stopped with
-    # Ctrl+C as indicated to the user.
     print("Starting Streamlit. Use Ctrl+C in this terminal to stop it.")
     subprocess.run(command, cwd=str(ROOT), check=False)
 
 
+def main(argv=None):
+    args = parse_arguments(argv)
+    if args.legacy_workflow:
+        run_legacy_workflow(args)
+        return
+    if args.url or args.no_dashboard or args.sampling_rate != DEFAULT_SAMPLING_RATE_HZ:
+        run_legacy_workflow(args)
+        return
+
+    from src.web_app import app
+
+    browser_host = "127.0.0.1" if args.host in {"0.0.0.0", "::"} else args.host
+    address = f"http://{browser_host}:{args.port}"
+    print(f"Starting the local leak-analysis app at {address}")
+    print("Press Ctrl+C in this terminal to stop the app.")
+    if not args.no_browser:
+        Timer(1.0, webbrowser.open, args=(address,)).start()
+    app.run(
+        host=args.host,
+        port=args.port,
+        threaded=True,
+        use_reloader=False,
+    )
+
+
 if __name__ == "__main__":
-    # Only run the workflow when this file is executed directly, not imported.
     main()

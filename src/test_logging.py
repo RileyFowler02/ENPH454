@@ -28,6 +28,7 @@ COLUMNS = [
     "coherence_threshold",
     "frequency_threshold_hz",
     "harmonic_bandwidth_hz",
+    "reference_distance_m",
     "estimated_distance_m",
     "peak_lag_s",
     "segment_length",

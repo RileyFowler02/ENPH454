@@ -5,3 +5,4 @@ streamlit
 requests
 beautifulsoup4
 scipy
+flask

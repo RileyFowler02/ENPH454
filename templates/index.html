@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10263a">
+    <title>Pipe Leak Lab | ENPH454</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="/vendor/plotly.min.js"></script>
+    <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Pipe Leak Lab home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span></span>
+        <span>
+          <strong>PIPE LEAK LAB</strong>
+          <small>ENPH 454 · FIELD ANALYSIS</small>
+        </span>
+      </a>
+      <div class="topbar-right">
+        <span class="live-indicator"><i></i> LOCAL WORKSTATION</span>
+        <span class="topbar-rule"></span>
+        <span class="version-label">DEMONSTRATION INTERFACE</span>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">PIPELINE MONITORING / ACOUSTIC CORRELATION</p>
+          <h1>Leak localization</h1>
+          <p class="intro">Import a Red Pitaya recording, configure the test conditions, and inspect the analysis.</p>
+        </div>
+        <div class="heading-note">
+          <span class="heading-note-icon" aria-hidden="true">i</span>
+          <span>Acquisition is started separately on the Red Pitaya.</span>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <aside class="control-column">
+          <section class="panel source-panel" aria-labelledby="source-title">
+            <div class="panel-heading">
+              <span class="step-number">01</span>
+              <div>
+                <h2 id="source-title">Recording source</h2>
+                <p>Choose a saved CSV or import the latest acquisition.</p>
+              </div>
+            </div>
+
+            <button class="button button-import" id="importLatest" type="button">
+              <span class="button-icon" aria-hidden="true">↓</span>
+              Import latest from Red Pitaya
+            </button>
+            <div class="import-status" id="importStatus" role="status" aria-live="polite" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="importStatusText"></span>
+            </div>
+
+            <label class="field-label" for="recordingSelect">Available recordings</label>
+            <select id="recordingSelect" class="field-control">
+              <option value="">Loading recordings…</option>
+            </select>
+            <div class="recording-meta" id="recordingMeta">
+              <span class="meta-placeholder">Select a recording to preview its signals.</span>
+            </div>
+          </section>
+
+          <section class="panel parameters-panel" aria-labelledby="parameters-title">
+            <div class="panel-heading">
+              <span class="step-number">02</span>
+              <div>
+                <h2 id="parameters-title">Test parameters</h2>
+                <p>Set values for this analysis run.</p>
+              </div>
+            </div>
+
+            <div class="field-grid">
+              <label class="field">
+                <span>Sampling rate <small>Hz</small></span>
+                <input id="samplingRate" class="field-control" type="number" min="1" step="1" value="20000">
+              </label>
+              <label class="field">
+                <span>Sensor spacing <small>m</small></span>
+                <input id="sensorSpacing" class="field-control" type="number" min="0.001" max="10" step="0.01" value="4">
+              </label>
+              <label class="field">
+                <span>Minimum frequency <small>Hz</small></span>
+                <input id="frequencyThreshold" class="field-control" type="number" min="0" max="500" step="1" value="75">
+              </label>
+              <label class="field">
+                <span>60 Hz notch width <small>Hz</small></span>
+                <input id="harmonicBandwidth" class="field-control" type="number" min="0" max="15" step="0.01" value="0">
+              </label>
+              <label class="field field-full">
+                <span>Expected location from channel 1 <small>optional · m</small></span>
+                <input id="referenceDistance" class="field-control" type="number" min="0" step="0.01" placeholder="Not provided">
+              </label>
+            </div>
+
+            <div class="analysis-note">
+              <strong>Analysis floor: 1,400 Hz</strong>
+              <span>The algorithm enforces this lower bound, even if a smaller minimum frequency is entered.</span>
+            </div>
+
+            <button class="button button-primary" id="analyzeButton" type="button" disabled>
+              Analyze recording <span aria-hidden="true">→</span>
+            </button>
+            <p class="action-status" id="analysisStatus" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="fixed-settings" aria-labelledby="fixed-title">
+            <div class="fixed-heading">
+              <span class="lock-icon" aria-hidden="true">●</span>
+              <h2 id="fixed-title">Fixed algorithm settings</h2>
+            </div>
+            <dl>
+              <div><dt>Wave speed</dt><dd id="waveSpeed">412 m/s</dd></div>
+              <div><dt>Coherence threshold</dt><dd id="coherenceThreshold">0.08</dd></div>
+              <div><dt>Welch window</dt><dd id="welchSettings">2,048 max · 50% overlap</dd></div>
+            </dl>
+          </section>
+        </aside>
+
+        <div class="results-column">
+          <section class="panel result-panel" aria-labelledby="result-title">
+            <div class="result-header">
+              <div>
+                <p class="eyebrow">ANALYSIS OUTPUT</p>
+                <h2 id="result-title">Run an analysis to see results</h2>
+              </div>
+              <span class="result-tag" id="resultTag">AWAITING RUN</span>
+            </div>
+            <div class="metric-grid">
+              <article class="metric-card metric-primary">
+                <span class="metric-label">Estimated from channel 1</span>
+                <strong id="estimatedDistance">—<small>m</small></strong>
+                <span class="metric-footnote" id="distanceFootnote">Leak location estimate</span>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Peak time delay</span>
+                <strong id="peakDelay">—<small>ms</small></strong>
+                <span class="metric-footnote">Correlation envelope peak</span>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Recording duration</span>
+                <strong id="recordingDuration">—<small>s</small></strong>
+                <span class="metric-footnote" id="sampleCount">Select a recording</span>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Reference difference</span>
+                <strong id="referenceDifference">—<small>m</small></strong>
+                <span class="metric-footnote">Estimate minus entered reference</span>
+              </article>
+            </div>
+            <p class="reference-disclaimer">An optional reference is user-entered context, not a measured ground-truth value.</p>
+          </section>
+
+          <section class="panel chart-panel" aria-labelledby="signal-title">
+            <div class="chart-heading">
+              <div>
+                <span class="chart-index">01 / SIGNAL</span>
+                <h2 id="signal-title">Raw sensor signals</h2>
+              </div>
+              <span class="chart-unit">VOLTS · TIME DOMAIN</span>
+            </div>
+            <div class="chart" id="rawChart" aria-label="Raw channel signals"></div>
+          </section>
+
+          <section class="chart-pair">
+            <article class="panel chart-panel">
+              <div class="chart-heading">
+                <div>
+                  <span class="chart-index">02 / SPECTRAL</span>
+                  <h2>Cross-spectrum &amp; coherence</h2>
+                </div>
+                <span class="chart-unit">FREQUENCY · Hz</span>
+              </div>
+              <div class="chart chart-medium" id="spectrumChart" aria-label="Cross-spectrum magnitude and coherence"></div>
+            </article>
+            <article class="panel chart-panel">
+              <div class="chart-heading">
+                <div>
+                  <span class="chart-index">03 / CORRELATION</span>
+                  <h2>Filtered correlation</h2>
+                </div>
+                <span class="chart-unit">LAG · ms</span>
+              </div>
+              <div class="chart chart-medium" id="correlationChart" aria-label="Filtered correlation and envelope"></div>
+            </article>
+          </section>
+
+          <section class="panel history-panel" aria-labelledby="history-title">
+            <div class="history-heading">
+              <div>
+                <p class="eyebrow">REPEATABILITY / COMPARISON</p>
+                <h2 id="history-title">Run history</h2>
+                <p>Select two or more runs to compare different recordings or parameter settings.</p>
+              </div>
+              <a class="button button-secondary" href="/api/history.csv">Export CSV <span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th><span class="visually-hidden">Compare</span></th>
+                    <th>Run / date</th>
+                    <th>Recording</th>
+                    <th>Rate</th>
+                    <th>Spacing</th>
+                    <th>Frequency</th>
+                    <th>Notch</th>
+                    <th>Estimate</th>
+                    <th>Reference</th>
+                  </tr>
+                </thead>
+                <tbody id="historyBody">
+                  <tr><td class="empty-table" colspan="9">No analysis runs have been saved yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="comparison-toolbar">
+              <span id="comparisonStatus">Choose at least two runs to compare.</span>
+              <button class="button button-secondary" id="compareButton" type="button" disabled>Compare selected</button>
+            </div>
+            <div class="comparison-chart-wrap" id="comparisonWrap" hidden>
+              <div class="chart-heading">
+                <div>
+                  <span class="chart-index">COMPARISON</span>
+                  <h2>Estimated leak locations</h2>
+                </div>
+                <span class="chart-unit">DISTANCE FROM CHANNEL 1 · m</span>
+              </div>
+              <div class="chart chart-medium" id="comparisonChart" aria-label="Comparison of selected run estimates"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="page-footer">
+        <span>ENPH 454 · PIPE LEAK LOCALIZATION</span>
+        <span>Analysis runs are saved locally in <code>test logs/</code>.</span>
+      </footer>
+    </main>
+  </body>
+</html>
