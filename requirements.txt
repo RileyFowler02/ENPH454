@@ -1,6 +1,7 @@
-pyvisa
 numpy
-matplotlib
-scipy
 pandas
-streamlit>=1.37
+plotly
+streamlit
+requests
+beautifulsoup4
+scipy
