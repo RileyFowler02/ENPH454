@@ -19,6 +19,7 @@ MAX_ANALYSIS_FREQUENCY_HZ = 3400.0
 TAU_OFFSET_S = -0.12*10**-3#-0.00101
 WELCH_SEGMENT_LENGTH = 2048
 WELCH_OVERLAP = 0.5
+UPSAMPLE_FACTOR = 8
 
 # filter low-freq prior to processing (value would need to be determined experimentally (possibly 20hz), )
 # look at scipy butterworth filter functino
@@ -167,14 +168,18 @@ def analyze_leak(
         / (np.abs(cross_spectrum) + np.finfo(float).eps)
     )
     # Transform the filtered spectrum back to a centered time-domain
-    # correlation signal.
-    correlation = np.fft.fftshift(np.fft.irfft(filtered_cross_spectrum))
+    # correlation signal and interpolate between measurements for 
+    # improved accuracy.
+    output_length = UPSAMPLE_FACTOR * 2 * (len(filtered_cross_spectrum) - 1)
+    correlation = np.fft.fftshift(
+        np.fft.irfft(filtered_cross_spectrum, n=output_length)
+    )
     # The envelope captures the size of oscillations regardless of sign.
     envelope = np.abs(hilbert(correlation))
 
     # Map correlation-array positions to delays in seconds.
     lag_samples = np.arange(len(correlation)) - len(correlation) // 2
-    lag_s = lag_samples / sampling_rate_hz
+    lag_s = lag_samples / (sampling_rate_hz * UPSAMPLE_FACTOR)
     # The maximum envelope value is the selected propagation delay.
     peak_index = int(np.argmax(envelope))
     peak_lag_s = float(lag_s[peak_index]) + TAU_OFFSET_S
